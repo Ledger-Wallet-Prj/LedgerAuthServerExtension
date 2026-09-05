@@ -1,5 +1,6 @@
 package com.example.webhook;
 
+import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventListenerProviderFactory;
@@ -7,10 +8,13 @@ import org.keycloak.events.EventType;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 public class WebhookEventListenerProviderFactory implements EventListenerProviderFactory {
+
+    private static final Logger log = Logger.getLogger(WebhookEventListenerProvider.class);
 
     public static final String ID = "webhook";
 
@@ -25,17 +29,18 @@ public class WebhookEventListenerProviderFactory implements EventListenerProvide
     public void init(Config.Scope config) {
 
         // Parse included event types
-        this.includedEventTypes = new HashSet<>();
+        Set<EventType> parsed = new HashSet<>();
         String eventTypesStr = config.get("eventTypes", "");
         if (!eventTypesStr.isEmpty()) {
             for (String type : eventTypesStr.split(",")) {
                 try {
-                    includedEventTypes.add(EventType.valueOf(type.trim()));
+                    parsed.add(EventType.valueOf(type.trim()));
                 } catch (IllegalArgumentException e) {
-                    // Skip invalid event types
+                    log.warnf("Ignoring unknown event type in webhook listener config: '%s'", type.trim());
                 }
             }
         }
+        this.includedEventTypes = Collections.unmodifiableSet(parsed);
     }
 
     @Override
