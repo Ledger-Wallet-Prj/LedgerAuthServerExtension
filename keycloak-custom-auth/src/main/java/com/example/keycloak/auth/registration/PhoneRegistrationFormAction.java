@@ -5,10 +5,14 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import org.keycloak.authentication.FormAction;
 import org.keycloak.authentication.FormContext;
 import org.keycloak.authentication.ValidationContext;
+import org.keycloak.events.Errors;
 import org.keycloak.forms.login.LoginFormsProvider;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.utils.FormMessage;
+
+import java.util.List;
 
 public final class PhoneRegistrationFormAction implements FormAction {
     public static final String PROVIDER_ID = "phone-registration";
@@ -29,59 +33,54 @@ public final class PhoneRegistrationFormAction implements FormAction {
         String phoneAttribute = getConfig(context, CONFIG_PHONE_ATTRIBUTE, PHONE_ATTRIBUTE);
         String defaultRegion = getConfig(context, CONFIG_DEFAULT_REGION, "");
 
-        /*
-         * Convert the submitted phone number into canonical E.164 representation.
-         */
-        String normalized = PhoneUtils.normalize(rawPhone, defaultRegion);
-
-        if (normalized == null) {
-            context.error("invalidPhone");
+        if (rawPhone == null || rawPhone.isBlank()) {
+            fail(context, formData, "missingPhone");
             return;
         }
 
-        /*
-         * Check phone number uniqueness.
-         */
+        String normalized = PhoneUtils.normalize(rawPhone, defaultRegion);
+
+        if (normalized == null) {
+            fail(context, formData, "invalidPhone");
+            return;
+        }
+
         boolean exists = context.getSession()
                 .users()
-                .searchForUserByUserAttributeStream(
-                        context.getRealm(),
-                        phoneAttribute,
-                        normalized
-                )
+                .searchForUserByUserAttributeStream(context.getRealm(), phoneAttribute, normalized)
                 .findAny()
                 .isPresent();
 
         if (exists) {
-            context.error("phoneAlreadyExists");
+            fail(context, formData, "phoneAlreadyExists");
             return;
         }
 
-        /*
-         * Keep the canonical E.164 value for the remainder of the registration flow.
-         */
         formData.putSingle(PHONE_ATTRIBUTE, normalized);
         context.success();
     }
 
+    /**
+     * Re-renders the registration form with the message attached to the "phone" field,
+     * so register.ftl can show it under the input.
+     */
+    private void fail(ValidationContext context, MultivaluedMap<String, String> formData, String messageKey) {
+        context.error(Errors.INVALID_REGISTRATION);
+        context.validationError(formData, List.of(new FormMessage(PHONE_ATTRIBUTE, messageKey)));
+    }
+
     @Override
     public void success(FormContext context) {
-
         UserModel user = context.getUser();
         if (user == null) return;
 
         MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
-
-        /*
-         * This is already normalized by validate().
-         */
         String normalizedPhone = formData.getFirst(PHONE_ATTRIBUTE);
 
         if (normalizedPhone == null || normalizedPhone.isBlank())
             return;
 
         String phoneAttribute = getConfig(context, CONFIG_PHONE_ATTRIBUTE, PHONE_ATTRIBUTE);
-
         user.setSingleAttribute(phoneAttribute, normalizedPhone);
     }
 
@@ -100,7 +99,6 @@ public final class PhoneRegistrationFormAction implements FormAction {
     }
 
     private String getConfig(FormContext context, String key, String defaultValue) {
-
         if (context.getAuthenticatorConfig() == null)
             return defaultValue;
 

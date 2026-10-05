@@ -26,7 +26,6 @@ public final class PhoneRegistrationFormActionFactory implements FormActionFacto
                     ProviderConfigProperty.STRING_TYPE,
                     PhoneRegistrationFormAction.PHONE_ATTRIBUTE
             ),
-
             new ProviderConfigProperty(
                     PhoneRegistrationFormAction.CONFIG_DEFAULT_REGION,
                     "Default phone region",

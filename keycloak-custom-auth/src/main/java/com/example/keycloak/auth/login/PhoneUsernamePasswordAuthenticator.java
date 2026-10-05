@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
 
     public static final String PROVIDER_ID = "phone-email-password";
-    public static final String PHONE_ATTRIBUTE = "phone";
+    public static final String PHONE_ATTRIBUTE = "phoneNumber";
     public static final String CONFIG_PHONE_ATTRIBUTE = "phoneAttribute";
     public static final String CONFIG_DEFAULT_REGION = "defaultRegion";
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -53,9 +53,7 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
 
         context.setUser(user);
 
-        boolean passwordValid = user.credentialManager().isValid(UserCredentialModel.password(password));
-
-        if (!passwordValid) {
+        if (!user.credentialManager().isValid(UserCredentialModel.password(password))) {
             challengeInvalidCredentials(context, formData);
             return;
         }
@@ -63,29 +61,15 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
         context.success();
     }
 
-    /**
-     * Find a user ONLY by:
-     * <p>
-     * 1. Email
-     * 2. Phone
-     * </p>
-     * Username is intentionally not supported.
-     */
+    /** Finds a user by email or phone number. Username is intentionally not supported. */
     private UserModel findUser(RealmModel realm, String identifier, AuthenticationFlowContext context) {
-
         String value = identifier.trim();
 
-        /*
-         * First try to find by email.
-         */
         if (looksLikeEmail(value)) {
             UserModel user = session.users().getUserByEmail(realm, value);
             if (user != null) return user;
         }
 
-        /*
-         * Then try to find by phone number.
-         */
         String phoneAttribute = getConfig(context, CONFIG_PHONE_ATTRIBUTE, PHONE_ATTRIBUTE);
         String defaultRegion = getConfig(context, CONFIG_DEFAULT_REGION, "");
         String normalizedPhone = PhoneUtils.normalize(value, defaultRegion);
@@ -98,12 +82,8 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
     }
 
     private String getConfig(AuthenticationFlowContext context, String key, String defaultValue) {
-        if (context.getAuthenticatorConfig() == null)
+        if (context.getAuthenticatorConfig() == null || context.getAuthenticatorConfig().getConfig() == null)
             return defaultValue;
-
-        if (context.getAuthenticatorConfig().getConfig() == null)
-            return defaultValue;
-
         return context.getAuthenticatorConfig().getConfig().getOrDefault(key, defaultValue);
     }
 
@@ -116,10 +96,6 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
         context.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, response);
     }
 
-    /**
-     * This authenticator does not require Keycloak to have already resolved a user before authenticate/action().
-     * We resolve the user ourselves from email/phone.
-     */
     @Override
     public boolean requiresUser() {
         return false;
@@ -132,7 +108,6 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
 
     @Override
     public void setRequiredActions(KeycloakSession session, RealmModel realm, UserModel user) {
-        // No required actions.
     }
 
     @Override

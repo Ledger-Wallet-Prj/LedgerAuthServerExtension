@@ -13,20 +13,11 @@ public final class PhoneUtils {
     private PhoneUtils() {
     }
 
+
     /**
      * Normalize a phone number to E.164.
-     * <p>
-     * Examples:
-     * <p>
-     * +9779812345678 -> +9779812345678
-     * <p>
-     * 9812345678 + region NP
-     * -> +9779812345678
-     * <p>
-     * 9812345678 + region IN
-     * -> +919812345678
-     * <p>
-     * No country is hard-coded.
+     * "+9779812345678" stays as is; "9812345678" with region NP becomes "+9779812345678".
+     * Returns null when the number is blank, invalid, or has no '+' and no default region.
      */
     public static String normalize(String rawPhone, String defaultRegion) {
 

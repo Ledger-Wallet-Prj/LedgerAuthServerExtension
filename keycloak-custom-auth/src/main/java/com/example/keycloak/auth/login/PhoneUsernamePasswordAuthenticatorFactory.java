@@ -26,9 +26,8 @@ public final class PhoneUsernamePasswordAuthenticatorFactory implements Authenti
                     "Phone attribute",
                     "User attribute containing the normalized E.164 phone number.",
                     ProviderConfigProperty.STRING_TYPE,
-                    "phone"
+                    PhoneUsernamePasswordAuthenticator.PHONE_ATTRIBUTE
             ),
-
             new ProviderConfigProperty(
                     PhoneUsernamePasswordAuthenticator.CONFIG_DEFAULT_REGION,
                     "Default phone region",
@@ -37,6 +36,11 @@ public final class PhoneUsernamePasswordAuthenticatorFactory implements Authenti
                     ""
             )
     );
+
+    @Override
+    public String getId() {
+        return PROVIDER_ID;
+    }
 
     @Override
     public String getDisplayType() {
@@ -88,10 +92,5 @@ public final class PhoneUsernamePasswordAuthenticatorFactory implements Authenti
 
     @Override
     public void close() {
-    }
-
-    @Override
-    public String getId() {
-        return PROVIDER_ID;
     }
 }

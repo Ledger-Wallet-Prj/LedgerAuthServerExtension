@@ -4,7 +4,7 @@
         <span class="field-error" role="alert">${kcSanitize(messagesPerField.get(name))?no_esc}</span>
     </#if>
 </#macro>
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','email','phone','firstName','lastName','password','password-confirm'); section>
+<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','email','phoneNumber','firstName','lastName','password','password-confirm'); section>
     <#if section = "header">
         ${msg("authRegisterTitle")}
     <#elseif section = "form">
@@ -29,12 +29,12 @@
             </div>
 
             <div class="${properties.kcFormGroupClass!}">
-                <label for="phone">${msg("phone")}</label>
-                <input id="phone" name="phone" type="tel"
-                       value="${(register.formData.phone!'')}" autocomplete="tel"
+                <label for="phoneNumber">${msg("phoneNumber")}</label>
+                <input id="phoneNumber" name="phoneNumber" type="tel"
+                       value="${(register.formData.phoneNumber!'')}" autocomplete="tel"
                        placeholder="+9779812345678"
-                       aria-invalid="<#if messagesPerField.existsError('phone')>true<#else>false</#if>"/>
-                <@fieldError "phone"/>
+                       aria-invalid="<#if messagesPerField.existsError('phoneNumber')>true<#else>false</#if>"/>
+                <@fieldError "phoneNumber"/>
                 <span class="hint">${msg("authPhoneHint")}</span>
             </div>
 
