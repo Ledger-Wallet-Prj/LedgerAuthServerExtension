@@ -5,6 +5,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
+import org.keycloak.authentication.AuthenticationFlowException;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.events.Details;
 import org.keycloak.models.KeycloakSession;
@@ -35,6 +36,13 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
 
     @Override
     public void action(AuthenticationFlowContext context) {
+        /*
+         * A failed attempt leaves the account it looked up attached to the login session.
+         * Without this, trying a different account next makes Keycloak throw USER_CONFLICT
+         * and show its generic error page instead of the login form.
+         */
+        context.clearUser();
+
         MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
 
         String identifier = formData.getFirst("username");
@@ -52,7 +60,16 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
             return;
         }
 
-        context.setUser(user);
+        try {
+            context.setUser(user);
+        } catch (AuthenticationFlowException e) {
+            /*
+             * Disabled or locked-out account. Keycloak would show its error page here.
+             * Show the same generic message instead, and do not check the password.
+             */
+            challengeInvalidCredentials(context, formData);
+            return;
+        }
 
         if (!user.credentialManager().isValid(UserCredentialModel.password(password))) {
             challengeInvalidCredentials(context, formData);
@@ -64,11 +81,10 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
     }
 
     /**
-     * The "Remember me" checkbox, like Keycloak's built-in username/password form.
+     * Honors the "Remember me" checkbox, like Keycloak's built-in username/password form.
      */
     private void rememberMe(AuthenticationFlowContext context, MultivaluedMap<String, String> formData) {
         boolean remember = context.getRealm().isRememberMe() && "on".equalsIgnoreCase(formData.getFirst("rememberMe"));
-
         if (remember) {
             context.getAuthenticationSession().setAuthNote(Details.REMEMBER_ME, "true");
             context.getEvent().detail(Details.REMEMBER_ME, "true");
