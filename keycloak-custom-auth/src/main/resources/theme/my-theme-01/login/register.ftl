@@ -1,81 +1,103 @@
 <#import "template.ftl" as layout>
-<#macro fieldError name>
-    <#if messagesPerField.existsError(name)>
-        <span class="field-error" role="alert">${kcSanitize(messagesPerField.get(name))?no_esc}</span>
-    </#if>
-</#macro>
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','email','phoneNumber','firstName','lastName','password','password-confirm'); section>
+<#import "components.ftl" as c>
+<@layout.registrationLayout displayMessage=!messagesPerField.existsError('firstName','lastName','email','password','password-confirm','phoneNumber'); section>
     <#if section = "header">
         ${msg("authRegisterTitle")}
+    <#elseif section = "subtitle">
+        ${msg("authRegisterSubtitle")}
     <#elseif section = "form">
-        <p class="auth-sub">${msg("authRegisterSubtitle")}</p>
+        <div id="auth-i18n" hidden
+             data-show-password="${msg("authShowPassword")}"
+             data-hide-password="${msg("authHidePassword")}"
+             data-err-first-name-required="${msg("authErrFirstNameRequired")}"
+             data-err-last-name-required="${msg("authErrLastNameRequired")}"
+             data-err-email-required="${msg("authErrEmailRequired")}"
+             data-err-email-invalid="${msg("authErrEmailInvalid")}"
+             data-err-password-required="${msg("authErrPasswordRequired")}"
+             data-err-password-min="${msg("authErrPasswordMin")}"
+             data-err-password-match="${msg("authErrPasswordMatch")}"
+             data-err-phone-required="${msg("authErrPhoneRequired")}"
+             data-err-phone-invalid="${msg("authErrPhoneInvalid")}"
+             data-err-terms="${msg("authErrTerms")}"
+             data-strength-too-weak="${msg("authStrengthTooWeak")}"
+             data-strength-weak="${msg("authStrengthWeak")}"
+             data-strength-fair="${msg("authStrengthFair")}"
+             data-strength-good="${msg("authStrengthGood")}"
+             data-strength-strong="${msg("authStrengthStrong")}"
+             data-next="${msg("authNext")}"
+             data-create-account="${msg("authCreateAccount")}"
+             data-step="${msg("authStep")}"
+             data-of="${msg("authOf")}"></div>
 
-        <form id="kc-register-form" action="${url.registrationAction}" method="post" novalidate>
-            <div class="${properties.kcFormGroupClass!}">
-                <label for="username">${msg("username")}</label>
-                <input id="username" name="username" type="text" autofocus
-                       value="${(register.formData.username!'')}" autocomplete="username"
-                       autocapitalize="none" spellcheck="false"
-                       aria-invalid="<#if messagesPerField.existsError('username')>true<#else>false</#if>"/>
-                <@fieldError "username"/>
+        <form id="kc-register-form" action="${url.registrationAction}" method="post" class="auth-stack auth-stack--lg" novalidate>
+            <#-- Filled by register.js: country code + number in +E.164 form -->
+            <input type="hidden" id="phoneNumber" name="phoneNumber" value="${(register.formData.phoneNumber!'')}"/>
+
+            <#-- Step 1: name -->
+            <div data-step="1" class="auth-stack">
+                <@c.textField id="firstName" name="firstName" label=msg("authFirstName") value=(register.formData.firstName!'') autocomplete="given-name" placeholder="John" field="firstName"/>
+                <@c.textField id="lastName" name="lastName" label=msg("authLastName") value=(register.formData.lastName!'') autocomplete="family-name" placeholder="Doe" field="lastName"/>
             </div>
 
-            <div class="${properties.kcFormGroupClass!}">
-                <label for="email">${msg("email")}</label>
-                <input id="email" name="email" type="email"
-                       value="${(register.formData.email!'')}" autocomplete="email"
-                       aria-invalid="<#if messagesPerField.existsError('email')>true<#else>false</#if>"/>
-                <@fieldError "email"/>
-            </div>
+            <#-- Step 2: email and password (the email is also the username) -->
+            <div data-step="2" class="auth-stack is-hidden">
+                <@c.textField id="email" name="email" type="email" label=msg("authEmailLabel") value=(register.formData.email!'') autocomplete="email" placeholder="john@example.com" field="email"/>
 
-            <div class="${properties.kcFormGroupClass!}">
-                <label for="phoneNumber">${msg("phoneNumber")}</label>
-                <input id="phoneNumber" name="phoneNumber" type="tel"
-                       value="${(register.formData.phoneNumber!'')}" autocomplete="tel"
-                       placeholder="+9779812345678"
-                       aria-invalid="<#if messagesPerField.existsError('phoneNumber')>true<#else>false</#if>"/>
-                <@fieldError "phoneNumber"/>
-                <span class="hint">${msg("authPhoneHint")}</span>
-            </div>
+                <@c.passwordField id="password" name="password" label=msg("authPasswordLabel") autocomplete="new-password" field="password"/>
 
-            <div class="row-2">
-                <div class="${properties.kcFormGroupClass!}">
-                    <label for="firstName">${msg("firstName")}</label>
-                    <input id="firstName" name="firstName" type="text"
-                           value="${(register.formData.firstName!'')}" autocomplete="given-name"
-                           aria-invalid="<#if messagesPerField.existsError('firstName')>true<#else>false</#if>"/>
-                    <@fieldError "firstName"/>
+                <div class="auth-strength" id="strength" data-score="0">
+                    <div class="auth-strength-head">
+                        <span>${msg("authPasswordStrength")}</span>
+                        <span class="auth-strength-label" id="strength-text">${msg("authStrengthTooWeak")}</span>
+                    </div>
+                    <div class="auth-strength-bars">
+                        <div class="auth-strength-bar"></div>
+                        <div class="auth-strength-bar"></div>
+                        <div class="auth-strength-bar"></div>
+                        <div class="auth-strength-bar"></div>
+                    </div>
+                    <p class="auth-hint">${msg("authPasswordRule")}</p>
                 </div>
-                <div class="${properties.kcFormGroupClass!}">
-                    <label for="lastName">${msg("lastName")}</label>
-                    <input id="lastName" name="lastName" type="text"
-                           value="${(register.formData.lastName!'')}" autocomplete="family-name"
-                           aria-invalid="<#if messagesPerField.existsError('lastName')>true<#else>false</#if>"/>
-                    <@fieldError "lastName"/>
+
+                <@c.passwordField id="password-confirm" name="password-confirm" label=msg("authConfirmPassword") autocomplete="new-password" field="password-confirm"/>
+            </div>
+
+            <#-- Step 3: phone and terms -->
+            <div data-step="3" class="auth-stack auth-stack--lg is-hidden">
+                <@c.phoneField id="registerPhone" label=msg("authPhoneLabel") field="phoneNumber"/>
+                <p class="auth-hint auth-hint--pull">${msg("authPhoneHint")}</p>
+
+                <div>
+                    <label class="auth-check auth-check--top">
+                        <input id="terms" type="checkbox"/>
+                        <span>
+                            ${msg("authTerms")}
+                            <a href="#" class="auth-link">${msg("authTermsLink")}</a>
+                        </span>
+                    </label>
+                    <p class="auth-error is-hidden" data-error-for="terms"></p>
                 </div>
             </div>
 
-            <div class="${properties.kcFormGroupClass!}">
-                <label for="password">${msg("password")}</label>
-                <input id="password" name="password" type="password" autocomplete="new-password"
-                       aria-invalid="<#if messagesPerField.existsError('password')>true<#else>false</#if>"/>
-                <@fieldError "password"/>
+            <div class="auth-actions">
+                <button type="button" id="prev-btn" class="auth-btn auth-btn--secondary is-hidden">${msg("authPrevious")}</button>
+                <button type="submit" id="submit-btn" class="auth-btn auth-btn--primary">${msg("authNext")}</button>
             </div>
-
-            <div class="${properties.kcFormGroupClass!}">
-                <label for="password-confirm">${msg("passwordConfirm")}</label>
-                <input id="password-confirm" name="password-confirm" type="password"
-                       autocomplete="new-password"
-                       aria-invalid="<#if messagesPerField.existsError('password-confirm')>true<#else>false</#if>"/>
-                <@fieldError "password-confirm"/>
-            </div>
-
-            <input name="register" type="submit"
-                   class="${properties.kcButtonClass!} ${properties.kcButtonPrimaryClass!} ${properties.kcButtonBlockClass!}"
-                   value="${msg("authCreateAccount")}"/>
         </form>
 
-        <p class="auth-switch">${msg("authHaveAccount")}
-            <a href="${url.loginUrl}">${msg("authLogin")}</a></p>
+        <div class="auth-dots" role="group" aria-label="${msg("authProgress")}">
+            <div class="auth-dot is-active" data-dot></div>
+            <div class="auth-dot" data-dot></div>
+            <div class="auth-dot" data-dot></div>
+        </div>
+        <p class="auth-progress" id="progress-text"></p>
+
+        <div class="auth-switch">
+            ${msg("authHaveAccount")}
+            <a href="${url.loginUrl}" class="auth-link">${msg("authSignInLink")}</a>
+        </div>
+
+        <script src="${url.resourcesPath}/js/auth.js"></script>
+        <script src="${url.resourcesPath}/js/register.js"></script>
     </#if>
 </@layout.registrationLayout>

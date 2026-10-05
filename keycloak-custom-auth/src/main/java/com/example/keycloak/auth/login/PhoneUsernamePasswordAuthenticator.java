@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.Response;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
+import org.keycloak.events.Details;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserCredentialModel;
@@ -58,10 +59,27 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
             return;
         }
 
+        rememberMe(context, formData);
         context.success();
     }
 
-    /** Finds a user by email or phone number. Username is intentionally not supported. */
+    /**
+     * The "Remember me" checkbox, like Keycloak's built-in username/password form.
+     */
+    private void rememberMe(AuthenticationFlowContext context, MultivaluedMap<String, String> formData) {
+        boolean remember = context.getRealm().isRememberMe() && "on".equalsIgnoreCase(formData.getFirst("rememberMe"));
+
+        if (remember) {
+            context.getAuthenticationSession().setAuthNote(Details.REMEMBER_ME, "true");
+            context.getEvent().detail(Details.REMEMBER_ME, "true");
+        } else {
+            context.getAuthenticationSession().removeAuthNote(Details.REMEMBER_ME);
+        }
+    }
+
+    /**
+     * Finds a user by email or phone number. Username is intentionally not supported.
+     */
     private UserModel findUser(RealmModel realm, String identifier, AuthenticationFlowContext context) {
         String value = identifier.trim();
 
