@@ -9,6 +9,7 @@ import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.UserModel;
 import org.keycloak.util.JsonSerialization;
 
 import java.time.Instant;
@@ -65,9 +66,25 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
         data.put("session_id", event.getSessionId());
         data.put("ip_address", event.getIpAddress());
 
-        if (event.getDetails() != null) {
-            ObjectNode details = data.putObject("details");
-            event.getDetails().forEach(details::put);
+//        if (event.getDetails() != null) {
+//            ObjectNode details = data.putObject("details");
+//            event.getDetails().forEach(details::put);
+//        }
+
+        ObjectNode details = data.putObject("details");
+
+        if (event.getDetails() != null) event.getDetails().forEach(details::put);
+
+        // phoneNumber is a custom user attribute, not necessarily part of Keycloak's Event.details map.
+        if (event.getUserId() != null) {
+            UserModel user = session.users().getUserById(session.getContext().getRealm(), event.getUserId());
+
+            if (user != null) {
+                String phoneNumber = user.getFirstAttribute("phoneNumber");
+
+                if (phoneNumber != null && !phoneNumber.isBlank())
+                    details.put("phoneNumber", phoneNumber);
+            }
         }
 
         // Don't catch exception, let the exception propagate so it fails Keycloak's own transaction
