@@ -68,6 +68,17 @@
 				"edit": [ "admin", "user" ]
 			},
 			"multivalued": false
+		},
+		{
+			"name": "address",
+			"displayName": "${address}",
+			"validations": { "length": { "max": 500 } },
+			"annotations": { "inputType": "textarea", "inputTypeRows": "3" },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
 		}
 	],
 	"groups": [

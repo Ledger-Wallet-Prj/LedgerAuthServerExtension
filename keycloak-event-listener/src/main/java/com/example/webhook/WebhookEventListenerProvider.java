@@ -109,6 +109,22 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
                     details.put("phoneNumber", phoneNumber);
 
                 /*
+                 * Current profile snapshot. Read from the user record, so the VERIFY_EMAIL and UPDATE_PROFILE
+                 * events carry the new values.
+                 * A VERIFY_EMAIL event means the email was just verified, so report true even if the flag
+                 * has not been flushed yet when the event fires.
+                 */
+                boolean emailVerified = user.isEmailVerified() || event.getType() == EventType.VERIFY_EMAIL;
+
+                ObjectNode userNode = data.putObject("user");
+                userNode.put("first_name", user.getFirstName());
+                userNode.put("last_name", user.getLastName());
+                userNode.put("email", user.getEmail());
+                userNode.put("email_verified", emailVerified);
+                userNode.put("phone_number", phoneNumber);
+                userNode.put("address", user.getFirstAttribute("address"));   // null until the user adds one
+
+                /*
                  * READ FROM KEYCLOAK:
                  * Looks up each configured application role in the realm and checks whether the user has that role.
                  *
