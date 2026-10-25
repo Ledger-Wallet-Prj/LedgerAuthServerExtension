@@ -59,9 +59,7 @@
 		{
 			"name": "phoneNumber",
 			"displayName": "${phoneNumber}",
-			"validations": {
-				"length": { "max": 20 }
-			},
+			"validations": { "length": { "max": 20 }, "unique-phone": {} },
 			"required": { "roles": [ "user" ] },
 			"permissions": {
 				"view": [ "admin", "user" ],
