@@ -1,8 +1,12 @@
 package com.example.keycloak.auth.otp;
 
+import jakarta.ws.rs.core.MultivaluedMap;
+import jakarta.ws.rs.core.Response;
 import org.keycloak.authentication.RequiredActionContext;
 import org.keycloak.authentication.RequiredActionProvider;
+import org.keycloak.forms.login.LoginFormsProvider;
 import org.keycloak.models.UserModel;
+
 
 public class UnverifiedEmailBlocker implements RequiredActionProvider {
 
@@ -10,26 +14,74 @@ public class UnverifiedEmailBlocker implements RequiredActionProvider {
 
     @Override
     public void evaluateTriggers(RequiredActionContext context) {
-        // Trigger this action automatically if the email is not verified
         UserModel user = context.getUser();
 
-        if (!user.isEmailVerified())
+        if (!user.isEmailVerified()) {
+            // Clear any leftover state from an abandoned registration or previous attempt
+            // so the challenge starts clean and actually sends an email.
+            OtpEmailSender.clearStaleState(user);
+
             user.addRequiredAction(PROVIDER_ID);
+        }
     }
 
     @Override
     public void requiredActionChallenge(RequiredActionContext context) {
-        // This is a blocker. We simply show an error telling them to finish registration.
-        // Alternatively, you could redirect them into the OTP flow again.
-        context.challenge(context.form()
-                .setError("emailNotVerified", context.getUser().getEmail())
-                .createErrorPage(jakarta.ws.rs.core.Response.Status.FORBIDDEN));
+        UserModel user = context.getUser();
+
+        // Send exactly once per pending required-action session.
+        // CHALLENGE_SHOWN_ATTR is cleared on successful validation or on evaluateTriggers().
+        if (user.getFirstAttribute(OtpEmailSender.CHALLENGE_SHOWN_ATTR) == null) {
+            if (!OtpEmailSender.generateAndSend(context.getSession(), user)) {
+                context.challenge(context.form()
+                        .setError("emailSendError")
+                        .createErrorPage(Response.Status.INTERNAL_SERVER_ERROR));
+                return;
+            }
+            user.setSingleAttribute(OtpEmailSender.CHALLENGE_SHOWN_ATTR, "true");
+        }
+
+        renderChallenge(context, null);
     }
 
     @Override
     public void processAction(RequiredActionContext context) {
-        // No action needed here, the challenge just blocks.
-        context.failure();
+        MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
+        UserModel user = context.getUser();
+
+        // --- Resend button ---
+        if (formData.containsKey("resend")) {
+            if (!OtpEmailSender.canResend(user)) {
+                renderChallenge(context, "resendTooSoon");
+                return;
+            }
+
+            if (OtpEmailSender.generateAndSend(context.getSession(), user)) {
+                renderChallenge(context, "otpResentSuccess");
+            } else {
+                renderChallenge(context, "emailSendError");
+            }
+
+            return;
+        }
+
+        // --- OTP submission ---
+        String submitted = formData.getFirst("otp");
+
+        if (OtpEmailSender.validate(user, submitted)) {
+            user.setEmailVerified(true);
+            context.success();
+        } else {
+            renderChallenge(context, "invalidOtp");
+        }
+    }
+
+    private void renderChallenge(RequiredActionContext context, String errorKey) {
+        LoginFormsProvider form = context.form().setAttribute("email", context.getUser().getEmail());
+
+        if (errorKey != null) form.setError(errorKey);
+
+        context.challenge(form.createForm("login-unverified-email.ftl"));
     }
 
     @Override

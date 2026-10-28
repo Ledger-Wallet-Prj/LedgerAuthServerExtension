@@ -32,7 +32,11 @@
 
         <div class="auth-switch">
             ${msg("authOtpNoCode")}
-            <a href="${url.loginUrl}" class="auth-link">${msg("authOtpResend")}</a>
+            <form action="${url.loginAction}" method="post" style="display: inline;">
+                <button type="submit" name="resend" value="true" class="auth-link" style="background: none; border: none; padding: 0; cursor: pointer;">
+                    ${msg("authOtpResend")}
+                </button>
+            </form>
         </div>
     </#if>
 </@layout.registrationLayout>
