@@ -19,6 +19,7 @@
 			"displayName": "${email}",
 			"validations": {
 				"email": {},
+				"unique-email": {},
 				"length": { "max": 255 }
 			},
 			"required": { "roles": [ "user" ] },
