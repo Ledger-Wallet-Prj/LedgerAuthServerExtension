@@ -33,42 +33,69 @@ public class EmailChangeResource {
 
         UserModel user = auth.user();
 
-        // Validate password using UserModel.credentialManager()
-        if (request.getCurrentPassword() == null || request.getCurrentPassword().isBlank())
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"passwordRequired\"}").build();
+        // Password check: required, then must match the user's stored credential.
+        Response passwordError = validatePassword(user, request.getCurrentPassword());
+        if (passwordError != null) return passwordError;
 
-        UserCredentialModel credentialInput = UserCredentialModel.password(request.getCurrentPassword());
-        if (!user.credentialManager().isValid(credentialInput))
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity("{\"error\":\"invalidPassword\"}").build();
+        // Email check: format, self, and uniqueness against other users.
+        Response emailError = validateNewEmail(user, request.getNewEmail());
+        if (emailError != null) return emailError;
 
-
-        // Validate new email format and uniqueness
-        if (request.getNewEmail() == null || !request.getNewEmail().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"invalidEmail\"}").build();
-
-        // Reject same email
-        if (user.getEmail() != null && user.getEmail().equalsIgnoreCase(request.getNewEmail()))
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"sameEmail\"}").build();
-
-        boolean emailTaken = session.users()
-                .searchForUserByUserAttributeStream(session.getContext().getRealm(), UserModel.EMAIL, request.getNewEmail())
-                .anyMatch(u -> !u.getId().equals(user.getId()));
-
-        if (emailTaken)
-            return Response.status(Response.Status.CONFLICT)
-                    .entity("{\"error\":\"emailAlreadyExists\"}").build();
-
-        // Store pending email and add Required Action
+        // Store pending email; the required action verifies the new address before committing.
         user.setSingleAttribute(PENDING_EMAIL_ATTR, request.getNewEmail());
         user.addRequiredAction(VerifyEmailChangeAction.PROVIDER_ID);
 
         // The frontend will start a fresh OIDC flow with PKCE.
         return Response.ok("{\"ok\":true}").build();
     }
+
+    /**
+     * Returns an error response if the password is missing or invalid, otherwise null.
+     */
+    private Response validatePassword(UserModel user, String password) {
+        if (password == null || password.isBlank())
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"passwordRequired\"}").build();
+
+        UserCredentialModel credential = UserCredentialModel.password(password);
+
+        if (!user.credentialManager().isValid(credential))
+            return Response.status(Response.Status.UNAUTHORIZED)
+                    .entity("{\"error\":\"invalidPassword\"}").build();
+
+        return null;
+    }
+
+    /**
+     * Returns an error response if the email is malformed, identical to the current
+     * email, or already owned by another user, otherwise null.
+     */
+    private Response validateNewEmail(UserModel user, String newEmail) {
+        // Validate new email format
+        if (newEmail == null || !newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"invalidEmail\"}").build();
+
+        String currentEmail = user.getEmail();
+
+        // Reject same previous email
+        if (currentEmail != null && currentEmail.equalsIgnoreCase(newEmail))
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"sameEmail\"}").build();
+
+        // If the new email is already taken
+        boolean emailTaken = session.users()
+                .searchForUserByUserAttributeStream(
+                        session.getContext().getRealm(), UserModel.EMAIL, newEmail)
+                .anyMatch(u -> !u.getId().equals(user.getId()));
+
+        if (emailTaken)
+            return Response.status(Response.Status.CONFLICT)
+                    .entity("{\"error\":\"emailAlreadyExists\"}").build();
+
+        return null;
+    }
+
 
     public static class EmailChangeRequest {
         private String newEmail;
