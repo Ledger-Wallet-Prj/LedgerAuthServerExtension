@@ -15,7 +15,7 @@ import org.keycloak.models.UserModel;
 
 import java.util.regex.Pattern;
 
-public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
+public final class CustomerAuthenticator implements Authenticator {
 
     public static final String PROVIDER_ID = "phone-email-password";
     public static final String PHONE_ATTRIBUTE = "phoneNumber";
@@ -25,7 +25,7 @@ public final class PhoneUsernamePasswordAuthenticator implements Authenticator {
 
     private final KeycloakSession session;
 
-    public PhoneUsernamePasswordAuthenticator(KeycloakSession session) {
+    public CustomerAuthenticator(KeycloakSession session) {
         this.session = session;
     }
 

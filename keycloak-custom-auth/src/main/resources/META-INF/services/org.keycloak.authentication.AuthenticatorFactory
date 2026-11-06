@@ -1,2 +1,2 @@
-com.example.keycloak.auth.login.PhoneUsernamePasswordAuthenticatorFactory
+com.example.keycloak.auth.login.CustomerAuthenticatorFactory
 com.example.keycloak.auth.otp.EmailOtpAuthenticatorFactory

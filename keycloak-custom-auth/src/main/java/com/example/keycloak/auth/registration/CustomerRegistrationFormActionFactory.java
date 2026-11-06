@@ -10,7 +10,7 @@ import org.keycloak.provider.ProviderConfigProperty;
 
 import java.util.List;
 
-public final class PhoneRegistrationFormActionFactory implements FormActionFactory {
+public final class CustomerRegistrationFormActionFactory implements FormActionFactory {
 
     private static final AuthenticationExecutionModel.Requirement[] REQUIREMENT_CHOICES = {
             AuthenticationExecutionModel.Requirement.REQUIRED,
@@ -20,14 +20,14 @@ public final class PhoneRegistrationFormActionFactory implements FormActionFacto
 
     private static final List<ProviderConfigProperty> CONFIG_PROPERTIES = List.of(
             new ProviderConfigProperty(
-                    PhoneRegistrationFormAction.CONFIG_PHONE_ATTRIBUTE,
+                    CustomerRegistrationFormAction.CONFIG_PHONE_ATTRIBUTE,
                     "Phone attribute",
                     "User attribute that stores the normalized E.164 phone number.",
                     ProviderConfigProperty.STRING_TYPE,
-                    PhoneRegistrationFormAction.PHONE_ATTRIBUTE
+                    CustomerRegistrationFormAction.PHONE_ATTRIBUTE
             ),
             new ProviderConfigProperty(
-                    PhoneRegistrationFormAction.CONFIG_DEFAULT_REGION,
+                    CustomerRegistrationFormAction.CONFIG_DEFAULT_REGION,
                     "Default phone region",
                     "ISO 3166-1 alpha-2 region used when a national phone number is entered without '+'. Example: NP, IN, US.",
                     ProviderConfigProperty.STRING_TYPE,
@@ -37,7 +37,7 @@ public final class PhoneRegistrationFormActionFactory implements FormActionFacto
 
     @Override
     public String getId() {
-        return PhoneRegistrationFormAction.PROVIDER_ID;
+        return CustomerRegistrationFormAction.PROVIDER_ID;
     }
 
     @Override
@@ -77,7 +77,7 @@ public final class PhoneRegistrationFormActionFactory implements FormActionFacto
 
     @Override
     public FormAction create(KeycloakSession session) {
-        return new PhoneRegistrationFormAction();
+        return new CustomerRegistrationFormAction();
     }
 
     @Override

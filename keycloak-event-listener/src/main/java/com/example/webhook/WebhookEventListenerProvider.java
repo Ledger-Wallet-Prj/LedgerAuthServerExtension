@@ -122,7 +122,13 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
                 userNode.put("email", user.getEmail());
                 userNode.put("email_verified", emailVerified);
                 userNode.put("phone_number", phoneNumber);
-                userNode.put("address", user.getFirstAttribute("address"));   // null until the user adds one
+
+                ObjectNode addressNode = userNode.putObject("address");
+                addressNode.put("street", user.getFirstAttribute("street"));
+                addressNode.put("locality", user.getFirstAttribute("locality"));
+                addressNode.put("region", user.getFirstAttribute("region"));
+                addressNode.put("postal_code", user.getFirstAttribute("postal_code"));
+                addressNode.put("country", user.getFirstAttribute("country"));
 
                 /*
                  * READ FROM KEYCLOAK:

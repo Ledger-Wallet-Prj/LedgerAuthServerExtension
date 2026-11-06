@@ -6,7 +6,7 @@ correct, so a stolen session alone cannot hijack the account by changing the ema
 
 This is a standalone provider JAR. It ships no theme — the login page it renders
 (`login-email-change-otp.ftl`) and the email template (`email-change-otp.ftl`) live in
-the `keycloak-custom-auth` theme (`my-theme-01`). Both JARs must be deployed together.
+the `keycloak-custom-auth` theme (`customer-theme-01`). Both JARs must be deployed together.
 
 ## Flow
 

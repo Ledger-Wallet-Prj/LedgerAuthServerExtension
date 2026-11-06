@@ -1,5 +1,5 @@
 {
   "themes": [
-    { "name": "my-theme-01", "types": ["login", "email"] }
+    { "name": "customer-theme-01", "types": ["login", "email"] }
   ]
 }

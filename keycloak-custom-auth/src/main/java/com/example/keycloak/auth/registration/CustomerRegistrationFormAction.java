@@ -14,7 +14,7 @@ import org.keycloak.models.utils.FormMessage;
 
 import java.util.List;
 
-public final class PhoneRegistrationFormAction implements FormAction {
+public final class CustomerRegistrationFormAction implements FormAction {
     public static final String PROVIDER_ID = "phone-registration";
     public static final String PHONE_ATTRIBUTE = "phoneNumber";
     public static final String CONFIG_PHONE_ATTRIBUTE = "phoneAttribute";

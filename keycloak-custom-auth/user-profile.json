@@ -68,17 +68,56 @@
 			},
 			"multivalued": false
 		},
-		{
-			"name": "address",
-			"displayName": "${address}",
-			"validations": { "length": { "max": 500 } },
-			"annotations": { "inputType": "textarea", "inputTypeRows": "3" },
-			"permissions": {
-				"view": ["admin", "user"],
-				"edit": ["admin", "user"]
-			},
-			"multivalued": false
-		}
+        {
+            "name": "street",
+            "displayName": "${street}",
+            "validations": { "length": { "max": 255 } },
+            "permissions": {
+                "view": ["admin", "user"],
+                "edit": ["admin", "user"]
+            },
+            "multivalued": false
+        },
+        {
+            "name": "locality",
+            "displayName": "${locality}",
+            "validations": { "length": { "max": 255 } },
+            "permissions": {
+                "view": ["admin", "user"],
+                "edit": ["admin", "user"]
+            },
+            "multivalued": false
+        },
+        {
+            "name": "region",
+            "displayName": "${region}",
+            "validations": { "length": { "max": 255 } },
+            "permissions": {
+                "view": ["admin", "user"],
+                "edit": ["admin", "user"]
+            },
+            "multivalued": false
+        },
+        {
+            "name": "postal_code",
+            "displayName": "${postal_code}",
+            "validations": { "length": { "max": 255 } },
+            "permissions": {
+                "view": ["admin", "user"],
+                "edit": ["admin", "user"]
+            },
+            "multivalued": false
+        },
+        {
+            "name": "country",
+            "displayName": "${country}",
+            "validations": { "length": { "max": 255 } },
+            "permissions": {
+                "view": ["admin", "user"],
+                "edit": ["admin", "user"]
+            },
+            "multivalued": false
+        }
 	],
 	"groups": [
 		{

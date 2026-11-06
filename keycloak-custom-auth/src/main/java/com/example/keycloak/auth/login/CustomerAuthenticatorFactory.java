@@ -10,9 +10,9 @@ import org.keycloak.provider.ProviderConfigProperty;
 
 import java.util.List;
 
-public final class PhoneUsernamePasswordAuthenticatorFactory implements AuthenticatorFactory {
+public final class CustomerAuthenticatorFactory implements AuthenticatorFactory {
 
-    public static final String PROVIDER_ID = PhoneUsernamePasswordAuthenticator.PROVIDER_ID;
+    public static final String PROVIDER_ID = CustomerAuthenticator.PROVIDER_ID;
 
     private static final AuthenticationExecutionModel.Requirement[] REQUIREMENT_CHOICES = {
             AuthenticationExecutionModel.Requirement.REQUIRED,
@@ -22,14 +22,14 @@ public final class PhoneUsernamePasswordAuthenticatorFactory implements Authenti
 
     private static final List<ProviderConfigProperty> CONFIG_PROPERTIES = List.of(
             new ProviderConfigProperty(
-                    PhoneUsernamePasswordAuthenticator.CONFIG_PHONE_ATTRIBUTE,
+                    CustomerAuthenticator.CONFIG_PHONE_ATTRIBUTE,
                     "Phone attribute",
                     "User attribute containing the normalized E.164 phone number.",
                     ProviderConfigProperty.STRING_TYPE,
-                    PhoneUsernamePasswordAuthenticator.PHONE_ATTRIBUTE
+                    CustomerAuthenticator.PHONE_ATTRIBUTE
             ),
             new ProviderConfigProperty(
-                    PhoneUsernamePasswordAuthenticator.CONFIG_DEFAULT_REGION,
+                    CustomerAuthenticator.CONFIG_DEFAULT_REGION,
                     "Default phone region",
                     "ISO 3166-1 alpha-2 region used when a user enters a national number without '+'. Example: NP, IN, US.",
                     ProviderConfigProperty.STRING_TYPE,
@@ -79,7 +79,7 @@ public final class PhoneUsernamePasswordAuthenticatorFactory implements Authenti
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new PhoneUsernamePasswordAuthenticator(session);
+        return new CustomerAuthenticator(session);
     }
 
     @Override
