@@ -16,7 +16,7 @@ Set `keycloak.version` in `pom.xml` to the exact server/image version.
 
 ## Realm setup (Admin Console)
 1. **Realm settings → Login**: User registration ON, **Email as username ON**, Remember me ON (optional).
-2. **Realm settings → User profile → JSON editor**: paste `user-profile.json`.
+2. **Realm settings → User profile → JSON editor**: paste `customer-profile.json`.
 3. **Realm settings → Themes → Login theme**: `customer-theme-01`.
 4. **Authentication → browser** → Duplicate (`browser-phone`). In its forms subflow add
    **Phone / Email Password Form** (Required), delete *Username Password Form*, then click the gear:

@@ -1,6 +1,7 @@
 package com.example.keycloak.auth.registration;
 
 import com.example.keycloak.auth.utils.PhoneUtils;
+import com.example.keycloak.auth.utils.RegistrationRoleSupport;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.keycloak.authentication.FormAction;
 import org.keycloak.authentication.FormContext;
@@ -15,10 +16,12 @@ import org.keycloak.models.utils.FormMessage;
 import java.util.List;
 
 public final class CustomerRegistrationFormAction implements FormAction {
-    public static final String PROVIDER_ID = "phone-registration";
+    public static final String PROVIDER_ID = "customer-registration";
     public static final String PHONE_ATTRIBUTE = "phoneNumber";
     public static final String CONFIG_PHONE_ATTRIBUTE = "phoneAttribute";
     public static final String CONFIG_DEFAULT_REGION = "defaultRegion";
+    public static final String CONFIG_CUSTOMER_CLIENT_IDS = "customerClientIds";
+    public static final String CUSTOMER_ROLE = "customer";
 
     @Override
     public void buildPage(FormContext context, LoginFormsProvider form) {
@@ -27,6 +30,12 @@ public final class CustomerRegistrationFormAction implements FormAction {
 
     @Override
     public void validate(ValidationContext context) {
+        // skip everything for non-customer clients
+        if (!RegistrationRoleSupport.isClientListed(context, CONFIG_CUSTOMER_CLIENT_IDS)) {
+            context.success();
+            return;
+        }
+
         MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
 
         String rawPhone = formData.getFirst(PHONE_ATTRIBUTE);
@@ -71,17 +80,23 @@ public final class CustomerRegistrationFormAction implements FormAction {
 
     @Override
     public void success(FormContext context) {
+        // skip for non-customer clients
+        if (!RegistrationRoleSupport.isClientListed(context, CONFIG_CUSTOMER_CLIENT_IDS)) return;
+
         UserModel user = context.getUser();
         if (user == null) return;
 
         MultivaluedMap<String, String> formData = context.getHttpRequest().getDecodedFormParameters();
         String normalizedPhone = formData.getFirst(PHONE_ATTRIBUTE);
 
-        if (normalizedPhone == null || normalizedPhone.isBlank())
-            return;
+        if (normalizedPhone != null && !normalizedPhone.isBlank()) {
+            String phoneAttribute = getConfig(context, CONFIG_PHONE_ATTRIBUTE, PHONE_ATTRIBUTE);
+            user.setSingleAttribute(phoneAttribute, normalizedPhone);
+        }
 
-        String phoneAttribute = getConfig(context, CONFIG_PHONE_ATTRIBUTE, PHONE_ATTRIBUTE);
-        user.setSingleAttribute(phoneAttribute, normalizedPhone);
+        // Attributes first, then the role, then REGISTER, so the event carries the complete customer.
+        if (RegistrationRoleSupport.isClientListed(context, CONFIG_CUSTOMER_CLIENT_IDS))
+            RegistrationRoleSupport.grantRoleAndAnnounce(context, user, CUSTOMER_ROLE);
     }
 
     @Override
@@ -99,12 +114,8 @@ public final class CustomerRegistrationFormAction implements FormAction {
     }
 
     private String getConfig(FormContext context, String key, String defaultValue) {
-        if (context.getAuthenticatorConfig() == null)
-            return defaultValue;
-
-        if (context.getAuthenticatorConfig().getConfig() == null)
-            return defaultValue;
-
+        if (context.getAuthenticatorConfig() == null) return defaultValue;
+        if (context.getAuthenticatorConfig().getConfig() == null) return defaultValue;
         return context.getAuthenticatorConfig().getConfig().getOrDefault(key, defaultValue);
     }
 

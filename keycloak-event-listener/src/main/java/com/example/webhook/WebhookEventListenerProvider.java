@@ -130,6 +130,15 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
                 addressNode.put("postal_code", user.getFirstAttribute("postal_code"));
                 addressNode.put("country", user.getFirstAttribute("country"));
 
+                // Business details exist only on merchants.
+                String companyName = user.getFirstAttribute("companyName");
+                if (companyName != null && !companyName.isBlank()) {
+                    ObjectNode merchantNode = userNode.putObject("merchant");
+                    merchantNode.put("company_name", companyName);
+                    merchantNode.put("pan_number", user.getFirstAttribute("panNumber"));
+                    merchantNode.put("business_type", user.getFirstAttribute("businessType"));
+                }
+
                 /*
                  * READ FROM KEYCLOAK:
                  * Looks up each configured application role in the realm and checks whether the user has that role.
@@ -147,10 +156,16 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
         }
 
         // A self-registered user is a customer by definition, even if the default role isn't resolved yet.
-        if (roles.isEmpty() && event.getType() == EventType.REGISTER) roles.add("customer");
+//        if (roles.isEmpty() && event.getType() == EventType.REGISTER) roles.add("customer");
 
         // No role means no known user (e.g. LOGIN_ERROR for an unknown email) or a service account.
         // Don't invent one and don't emit a message the consumer can't act on.
+        /*
+         * No role means no known user (e.g. LOGIN_ERROR for an unknown email), a service account, or the
+         * REGISTER event Keycloak fires at user creation, before the registration form actions have
+         * granted "customer" or "merchant". Don't invent a role: skip it. The form actions fire a second
+         * REGISTER once the role and attributes are in place, and that one is delivered.
+         */
         if (roles.isEmpty()) {
             logger.debugf("Skipping %s event for user %s: no application role", event.getType(), event.getUserId());
             return;
@@ -168,7 +183,9 @@ public class WebhookEventListenerProvider implements EventListenerProvider {
          * Selects the first matching role in ROLE_PRECEDENCE order.
          * It does not change the user's roles in Keycloak.
          */
-        data.put("role", roles.isEmpty() ? null : roles.getFirst());
+//        data.put("role", roles.isEmpty() ? null : roles.getFirst());
+        data.put("role", roles.getFirst());
+
 
         // Don't catch exception, let the exception propagate so it fails Keycloak's own transaction
         saveToOutbox(

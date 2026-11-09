@@ -27,7 +27,7 @@ mvn -f keycloak-custom-auth/pom.xml clean package
 mvn -f keycloak-event-listener/pom.xml clean package
 mvn -f keycloak-email-change/pom.xml clean package 
 
-cp keycloak-custom-auth/target/keycloak-custom-auth-1.0.0.jar   ../AuthServer/keycloak/providers/
+cp keycloak-custom-auth/target/keycloak-custom-auth-1.0.0.jar ../AuthServer/keycloak/providers/
 cp keycloak-event-listener/target/keycloak-webhook-listener-1.0.0.jar ../AuthServer/keycloak/providers/
-cp keycloak-email-change/target/keycloak-email-change-1.0.0.jar ../../AuthServer/keycloak/providers/
+cp keycloak-email-change/target/keycloak-email-change-1.0.0.jar ../AuthServer/keycloak/providers/
 ```

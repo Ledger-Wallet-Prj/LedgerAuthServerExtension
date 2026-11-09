@@ -1,1 +1,2 @@
 com.example.keycloak.auth.registration.CustomerRegistrationFormActionFactory
+com.example.keycloak.auth.registration.MerchantRegistrationFormActionFactory

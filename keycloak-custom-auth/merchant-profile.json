@@ -1,0 +1,170 @@
+{
+	"attributes": [
+		{
+			"name": "username",
+			"displayName": "${username}",
+			"validations": {
+				"length": { "min": 3, "max": 255 },
+				"username-prohibited-characters": {},
+				"up-username-not-idn-homograph": {}
+			},
+			"permissions": {
+				"view": [ "admin", "user" ],
+				"edit": [ "admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "email",
+			"displayName": "${email}",
+			"validations": {
+				"email": {},
+				"unique-email": {},
+				"length": { "max": 255 }
+			},
+			"required": { "roles": [ "user" ] },
+			"permissions": {
+				"view": [ "admin", "user" ],
+				"edit": [ "admin", "user" ]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "firstName",
+			"displayName": "${firstName}",
+			"validations": {
+				"length": { "max": 255 },
+				"person-name-prohibited-characters": {}
+			},
+			"required": { "roles": [ "user" ] },
+			"permissions": {
+				"view": [ "admin", "user" ],
+				"edit": [ "admin", "user" ]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "lastName",
+			"displayName": "${lastName}",
+			"validations": {
+				"length": { "max": 255 },
+				"person-name-prohibited-characters": {}
+			},
+			"required": { "roles": [ "user" ] },
+			"permissions": {
+				"view": [ "admin", "user" ],
+				"edit": [ "admin", "user" ]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "phoneNumber",
+			"displayName": "${phoneNumber}",
+			"validations": { "length": { "max": 20 }, "unique-phone": {} },
+			"required": { "roles": [ "user" ] },
+			"permissions": {
+				"view": [ "admin", "user" ],
+				"edit": [ "admin", "user" ]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "street",
+			"displayName": "${street}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "locality",
+			"displayName": "${locality}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "region",
+			"displayName": "${region}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "postal_code",
+			"displayName": "${postal_code}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "country",
+			"displayName": "${country}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin", "user"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "companyName",
+			"displayName": "${companyName}",
+			"validations": { "length": { "max": 255 } },
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "panNumber",
+			"displayName": "${panNumber}",
+			"validations": {
+				"pattern": { "pattern": "^[0-9]{9}$", "error-message": "invalidPanNumber" }
+			},
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin"]
+			},
+			"multivalued": false
+		},
+		{
+			"name": "businessType",
+			"displayName": "${businessType}",
+			"validations": {
+				"options": {
+					"options": [
+						"Pharmacy", "Agriculture", "Grocery", "TechnologyStore", "Electronics",
+						"Clothing", "Restaurant", "FoodAndBeverage", "Healthcare", "Education",
+						"Construction", "Automotive", "BeautyAndPersonalCare", "HomeAndFurniture",
+						"Wholesale", "Retail", "Other"
+					]
+				}
+			},
+			"permissions": {
+				"view": ["admin", "user"],
+				"edit": ["admin"]
+			},
+			"multivalued": false
+		}
+	],
+	"groups": [
+		{
+			"name": "user-metadata",
+			"displayHeader": "User metadata",
+			"displayDescription": "Attributes, which refer to user metadata"
+		}
+	]
+}

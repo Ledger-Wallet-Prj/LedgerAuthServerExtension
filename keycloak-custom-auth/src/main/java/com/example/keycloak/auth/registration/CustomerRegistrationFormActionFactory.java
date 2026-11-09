@@ -32,6 +32,13 @@ public final class CustomerRegistrationFormActionFactory implements FormActionFa
                     "ISO 3166-1 alpha-2 region used when a national phone number is entered without '+'. Example: NP, IN, US.",
                     ProviderConfigProperty.STRING_TYPE,
                     ""
+            ),
+            new ProviderConfigProperty(
+                    CustomerRegistrationFormAction.CONFIG_CUSTOMER_CLIENT_IDS,
+                    "Customer client IDs",
+                    "Comma-separated client IDs. Registrations started from these clients are granted the customer role.",
+                    ProviderConfigProperty.STRING_TYPE,
+                    "ledger-customer-client"
             )
     );
 
@@ -42,12 +49,12 @@ public final class CustomerRegistrationFormActionFactory implements FormActionFa
 
     @Override
     public String getDisplayType() {
-        return "Phone Registration Validation";
+        return "Customer Registration";
     }
 
     @Override
     public String getReferenceCategory() {
-        return "phone";
+        return "customer";
     }
 
     @Override
@@ -72,7 +79,7 @@ public final class CustomerRegistrationFormActionFactory implements FormActionFa
 
     @Override
     public String getHelpText() {
-        return "Validates and normalizes the registration phone number to E.164 and enforces uniqueness.";
+        return "For customer clients: validates and normalizes the registration phone number to E.164, enforces uniqueness, and grants the customer role for customer clients.";
     }
 
     @Override

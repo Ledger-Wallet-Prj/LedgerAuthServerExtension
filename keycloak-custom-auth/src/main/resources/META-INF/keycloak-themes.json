@@ -1,5 +1,6 @@
 {
   "themes": [
-    { "name": "customer-theme-01", "types": ["login", "email"] }
+    { "name": "customer-theme-01", "types": ["login", "email"] },
+    { "name": "merchant-theme-01", "types": ["login"] }
   ]
 }
