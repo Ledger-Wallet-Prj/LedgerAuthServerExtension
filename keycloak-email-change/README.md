@@ -1,156 +1,284 @@
 # keycloak-email-change
 
-Email change for Keycloak with **password re-authentication** and **OTP verification
-sent to the new address**. The email is not written to the user until the OTP is
-correct, so a stolen session alone cannot hijack the account by changing the email.
+A custom Keycloak extension that provides secure email address changes using password re-authentication and OTP verification.
 
-This is a standalone provider JAR. It ships no theme — the login page it renders
-(`login-email-change-otp.ftl`) and the email template (`email-change-otp.ftl`) live in
-the `keycloak-custom-auth` theme (`customer-theme-01`). Both JARs must be deployed together.
+The extension ensures that a user's registered email address is not updated until the OTP sent to the new email address has been successfully verified.
 
-## Flow
+It is designed for applications that need an additional security layer when users change their registered email address.
 
-1. The frontend calls `POST /realms/{realm}/email-change-endpoint/email-change` with the
-   user's **bearer access token**, `newEmail`, and `currentPassword`.
-2. The provider validates the password (`user.credentialManager().isValid(...)`), checks
-   the new email format and uniqueness, stores it in the user attribute
-   `pending-email-change`, and adds the `verify-email-change` required action.
-   It responds with `{ "redirectUrl": "..." }`.
-3. The frontend navigates the browser to that URL. Keycloak renders
-   `login-email-change-otp.ftl` and sends a 6-digit OTP **to the new address**.
-4. The user enters the OTP. On success the provider sets `email` and `emailVerified=true`,
-   clears the pending attributes, and the flow completes.
+## Features
 
-Resending is rate-limited to one request per 60 seconds. Abandoning the flow leaves the
-required action pending, so the next login returns the user to the OTP page.
+- Email change through a custom Keycloak REST endpoint.
+- Bearer access token authentication.
+- Current password re-authentication.
+- New email format validation.
+- Email uniqueness validation.
+- Six-digit OTP generation using `SecureRandom`.
+- OTP delivery to the new email address.
+- Email update only after successful OTP verification.
+- OTP resend cooldown of 60 seconds.
+- Required-action-based email verification.
+- Pending email-change expiration after 24 hours.
+- Ability to cancel a pending email change.
+- Automatic cleanup of expired or abandoned email-change state.
 
-## Build and deploy
+## Dependencies
+
+This extension works together with the `keycloak-custom-auth` extension.
+
+It does not include its own login or email theme. It uses the following templates provided by the `keycloak-custom-auth` project:
+
+- `login-email-change-otp.ftl`
+- `email-change-otp.ftl`
+
+Both extensions must be deployed together for the email-change verification page and OTP email template to work.
+
+## Prerequisites
+
+- Java JDK compatible with Keycloak version.
+- Apache Maven.
+- Keycloak server.
+- Working SMTP configuration in Keycloak.
+- `keycloak-custom-auth` extension and its theme.
+- A frontend application capable of obtaining a bearer access token and starting a Keycloak OIDC authentication flow.
+
+## Build and Deploy
+
+From the `keycloak-email-change` project directory:
 
 ```bash
 mvn clean package
-cp target/keycloak-email-change-1.0-SNAPSHOT.jar /opt/keycloak/providers/   # not the original-*.jar
+```
+
+Copy the generated JAR into Keycloak's providers directory:
+
+```bash
+cp target/keycloak-email-change-1.0-SNAPSHOT.jar /opt/keycloak/providers/
+```
+
+Deploy the `keycloak-custom-auth` JAR as well, because this extension depends on its theme templates.
+
+Rebuild Keycloak:
+
+```bash
 /opt/keycloak/bin/kc.sh build
-/opt/keycloak/bin/kc.sh start --optimized       # or: kc.sh start-dev
 ```
 
-## Realm setup (Admin Console)
-1. **Authentication → Required actions**: Verify Email Change appears in the
-Register dialog. Register it and enable it. It does not need to be a default action —
-the REST endpoint adds it per user on demand.
+Start Keycloak:
 
-2. **Clients → your client**: make sure the client sends a bearer access token
-(the endpoint authenticates with AppAuthManager.BearerTokenAuthenticator).
-Add the account/API origin to Web origins if the call is cross-origin.
-
-3. **Realm settings → Themes → Login theme**: my-theme-01 (from keycloak-custom-auth),
-otherwise the OTP page will not render.
-
-4. **Realm settings → Themes → Email theme**: my-theme-01, otherwise
-email-change-otp.ftl will not be found and the send fails with emailSendError.
-
-5. **Realm settings → Email**: SMTP must already work — the OTP uses the same
-EmailTemplateProvider as registration.
-
-
-## API
-``` 
-POST /realms/{realm}/email-change-endpoint/email-change
+```bash
+/opt/keycloak/bin/kc.sh start --optimized
 ```
+
+For development:
+
+```bash
+/opt/keycloak/bin/kc.sh start-dev
+```
+
+**Version compatibility:** Set the Keycloak dependency version in `pom.xml` to match the version of the deployed Keycloak server. The JAR filename above must also match the actual Maven artifact version.
+
+## How the Email Change Flow Works
+
+The email-change process has two main stages.
+
+### Stage 1: Request Email Change
+
+The frontend sends a request to the custom REST endpoint with:
+
+- The user's bearer access token.
+- The new email address.
+- The user's current password.
+
+The extension:
+
+1. Authenticates the bearer access token.
+2. Retrieves the authenticated Keycloak user.
+3. Validates the current password.
+4. Validates the new email address.
+5. Rejects the current email address if the user submits it again.
+6. Checks whether another user already owns the new email address.
+7. Stores the requested address in `pending-email-change`.
+8. Adds the `verify-email-change` required action to the user.
+9. Returns a successful response.
+
+The existing email address is not changed at this stage.
+
+### Stage 2: Verify the New Email
+
+After the request is accepted, the frontend must start a fresh Keycloak OIDC authentication flow for the same user.
+
+Keycloak then processes the pending `verify-email-change` required action.
+
+The extension:
+
+1. Retrieves the pending email address.
+2. Generates a six-digit OTP.
+3. Stores the OTP and its send timestamp.
+4. Sends the OTP to the new email address.
+5. Displays the email-change OTP verification page.
+6. Validates the OTP submitted by the user.
+7. Checks email uniqueness again before committing the change.
+8. Updates the user's email address and sets `emailVerified` to `true`.
+9. Removes pending email-change attributes and the required action.
+
+The email address is changed only after successful OTP verification.
+
+## REST API
+
+### Endpoint
+
+```http
+POST /realms/{realm}/email-change
+```
+### Authentication
+
+The endpoint requires a valid bearer access token.
+
+The authenticated user is taken from the token. The request cannot specify another user's ID to change someone else's email.
+
+### Request Headers
+
+```http
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+### Request Body
 
 ```json
-{ "newEmail": "new@example.com", "currentPassword": "..." }
+{
+  "newEmail": "new@example.com",
+  "currentPassword": "your-current-password"
+}
 ```
 
-| Status | Body                                | Meaning                                                          |
-|--------|-------------------------------------|------------------------------------------------------------------|
-| 200    | `{ "redirectUrl": "..." }`          | Pending change stored, OTP sent, navigate the browser to the URL |
-| 400    | `{ "error": "passwordRequired" }`   | `currentPassword` missing or blank                               |
-| 400    | `{ "error": "invalidEmail" }`       | `newEmail` missing or malformed                                  |
-| 401    | —                                   | No valid bearer token                                            |
-| 401    | `{ "error": "invalidPassword" }`    | Password does not match                                          |
-| 409    | `{ "error": "emailAlreadyExists" }` | Another user already owns the address                            |
+| Field             | Type   | Required | Description                           |
+|-------------------|--------|----------|---------------------------------------|
+| `newEmail`        | String | Yes      | The new email address.                |
+| `currentPassword` | String | Yes      | The user's current Keycloak password. |
 
-The endpoint authenticates with the caller's own token, so a user can only change
-their own email. The new address is not written until the OTP step succeeds.
+### Successful Response
+
+HTTP `200 OK`
+
+```json
+{
+  "ok": true
+}
+```
+
+The response confirms that the pending email-change request has been accepted and the required action has been added.
+
+It does not contain a redirect URL.
+
+The frontend should initiate a fresh OIDC authentication flow for the same user so Keycloak can present the pending required action.
+
+### Error Responses
+
+| HTTP Status | Error                | Description                                            |
+|-------------|----------------------|--------------------------------------------------------|
+| 400         | `passwordRequired`   | Current password is missing or blank.                  |
+| 400         | `invalidEmail`       | New email address is missing or malformed.             |
+| 400         | `sameEmail`          | New email address is identical to the current address. |
+| 401         | —                    | Missing or invalid bearer access token.                |
+| 401         | `invalidPassword`    | Current password does not match.                       |
+| 409         | `emailAlreadyExists` | Another user already owns the new email address.       |
+
+## Required Action
+
+The extension registers the following required action:
+
+| Property     | Value                        |
+|--------------|------------------------------|
+| Display name | Verify Email Change          |
+| Provider ID  | `verify-email-change`        |
+| OTP page     | `login-email-change-otp.ftl` |
+
+The required action is added to the user when the email-change REST endpoint accepts a request.
+
+It does not need to be configured as a default required action for all users.
+
+## Realm Configuration
+
+### 1. Register the Required Action
+
+In the Keycloak Admin Console:
+
+1. Open **Authentication → Required actions**.
+2. Locate **Verify Email Change**.
+3. Register the action if it is not already registered.
+4. Enable it.
+
+It does not need to be configured as a default action. The REST endpoint adds it to individual users when needed.
+
+### 2. Configure the Client
+
+Open **Clients → your client**.
+
+Ensure that:
+
+- The frontend can obtain a valid bearer access token.
+- The frontend sends the access token in the Authorization header.
+- The client supports the OIDC authentication flow needed to resume the required action.
+- Web Origins are configured if the API request is cross-origin.
+
+### 3. Configure the Login Theme
+
+Open **Realm settings → Themes → Login theme**.
+
+Select the theme from `keycloak-custom-auth` that contains the email-change OTP page.
+
+For example:
+
+```text
+customer-theme-01
+```
+
+The theme must contain:
+
+```text
+login/login-email-change-otp.ftl
+```
+
+### 4. Configure the Email Theme
+
+Open **Realm settings → Themes → Email theme**.
+
+Select the theme containing the email-change OTP email templates.
+
+The theme must contain:
+
+```text
+email/html/email-change-otp.ftl
+email/text/email-change-otp.ftl
+```
+
+### 5. Configure SMTP
+
+Open **Realm settings → Email** and configure SMTP.
+
+The extension uses Keycloak's `EmailTemplateProvider`, so SMTP must be operational before testing OTP delivery.
 
 
-## How the pages work
-- **EmailChangeResourceProvider**: JAX-RS resource behind the custom realm endpoint.
-Validates the bearer token, the password (user.credentialManager().isValid), the new
-email format and uniqueness, then stores pending-email-change and adds the required
-action.
+## Security Considerations
 
-- **VerifyEmailChangeAction**: the required action. requiredActionChallenge sends the
-OTP to the pending address on first render; processAction handles resend and OTP
-validation, and commits the email change on success.
+- Require a valid bearer access token for every email-change request.
+- Always validate the user's current password before accepting the request.
+- Do not update the user's email address before successful OTP verification.
+- Send OTP codes only to the pending new email address.
+- Keep the OTP resend cooldown enabled.
+- Use HTTPS for frontend-to-Keycloak communication.
+- Never log passwords, bearer tokens, or OTP values.
+- Consider adding OTP expiration and maximum verification-attempt limits.
+- Consider storing OTPs as hashes rather than plaintext.
+- Consider rate-limiting email-change requests at the API or gateway level.
+- Recheck email uniqueness immediately before committing the new email, as the implementation does.
 
-- **EmailChangeOtpSender**: generates the 6-digit code, stores
-email-change-otp / email-change-sent-at on the user, and sends
-email-change-otp.ftl through EmailTemplateProvider.
+## Important Notes
 
-- **EmailChangeResourceProviderFactory / VerifyEmailChangeActionFactory**: SPI
-entry points, registered in META-INF/services.
-
-- **META-INF/beans.xml**: empty file; Keycloak requires it for the custom REST
-endpoint to be discovered.
-
-
-## Templates and messages 
-##### (in keycloak-custom-auth, theme my-theme-01)
-
-- **login/login-email-change-otp.ftl**: OTP page, reuses auth-* classes and
-components.ftl.
-
-- **email/html/email-change-otp.ftl and email/text/email-change-otp.ftl**: the code.
-Both are required; the provider fails if the plain-text variant is missing.
-
-- **Login theme messages/messages_en.properties**:
-emailChangeOtpSubtitle, noPendingEmailChange, invalidPassword,
-passwordRequired, resendTooSoon, otpResentSuccess, invalidOtp,
-emailSendError, plus the shared authOtp* keys.
-
-- **Email theme messages/messages_en.properties**: emailChangeOtpSubject.
-
-
-## Attributes written to the user
-
-| Attribute              | Purpose                                 | Cleared on success |
-|------------------------|-----------------------------------------|--------------------|
-| `pending-email-change` | The address awaiting verification       | yes                |
-| `email-change-otp`     | The current 6-digit code                | yes                |
-| `email-change-sent-at` | Timestamp, used for the resend cooldown | yes                |
-
-These are prefixed and independent of the registration/login OTP attributes in
-keycloak-custom-auth (email-otp-code, email-otp-sent-at), so the two flows do not
-collide.
-
-
-## Test
-- Log in as an existing user and get an access token.
-
-- POST the endpoint with the correct password and a fresh address. Expect 200 and a
-redirectUrl.
-
-- Open the URL, receive the OTP on the new address, enter it. Check
-Users → Details: Email is the new address and Email verified is ON.
-
-- Repeat with a wrong password (expect 401 invalidPassword), a malformed address
-(expect 400 invalidEmail), and an address already used by another user
-(expect 409 emailAlreadyExists).
-
-- Click Resend twice in a row: the second click within 60 seconds shows
-resendTooSoon.
-
-- Start a change and abandon the OTP page, then log in again: Keycloak returns to the
-OTP page because the required action is still pending.
-
-## Notes
-- The user must have a local password. A user created only through a social IdP will get
-invalidPassword; the commented block in EmailChangeResourceProvider shows the
-noPasswordSet guard if you want a distinct error.
-
-- emailVerified is set to true on success so UnverifiedEmailBlocker from
-keycloak-custom-auth does not trigger again on the next login.
-
-- The bearer token is the only authentication for the first call; the password check is
-what protects against session hijacking. Do not remove it.
+- Users must have a local Keycloak password. Users authenticated exclusively through a social identity provider may not have a local password configured and therefore may not pass password re-authentication.
+- On successful verification, the extension sets `emailVerified` to `true`. This prevents the unverified-email blocker from triggering again for the newly verified address.
+- The bearer token identifies the authenticated user. Password re-authentication adds protection against unauthorized email changes.
+- The frontend must start a fresh OIDC authentication flow after receiving `{"ok":true}`. The REST endpoint does not return a redirect URL.
+- The extension depends on the login and email templates provided by `keycloak-custom-auth`; deploy both extensions and configure their themes together.

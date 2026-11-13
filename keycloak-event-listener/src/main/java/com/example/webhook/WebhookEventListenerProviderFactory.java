@@ -16,7 +16,7 @@ public class WebhookEventListenerProviderFactory implements EventListenerProvide
 
     private static final Logger log = Logger.getLogger(WebhookEventListenerProvider.class);
 
-    public static final String ID = "webhook";
+    public static final String ID = "outbox-event-listener";
 
     private Set<EventType> includedEventTypes;
 
@@ -36,7 +36,7 @@ public class WebhookEventListenerProviderFactory implements EventListenerProvide
                 try {
                     parsed.add(EventType.valueOf(type.trim()));
                 } catch (IllegalArgumentException e) {
-                    log.warnf("Ignoring unknown event type in webhook listener config: '%s'", type.trim());
+                    log.warnf("Ignoring unknown event type in outbox event listener config: '%s'", type.trim());
                 }
             }
         }

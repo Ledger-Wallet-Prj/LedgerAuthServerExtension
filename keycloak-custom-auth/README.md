@@ -1,49 +1,109 @@
 # keycloak-custom-auth
 
-Keycloak login with email OR phone number + password, and a 3-step registration
-(name → email + password → phone + terms). **The email is the username**; there is no username field.
-The theme `customer-theme-01` is a dark design written in plain CSS (`resources/css/auth.css`), with no build step.
+Custom Keycloak authentication and registration extension.
 
-## Build and deploy
+Provides login using email or phone number with a password, customer and merchant registration flows, phone-number validation, and email OTP verification.
+
+The customer login uses email as the username. There is no separate username field.
+
+## Features
+
+- Login using email or phone number and password.
+- Customer registration with a multi-step registration page.
+- Merchant registration with business information.
+- Phone number validation and normalization to E.164.
+- Unique phone-number validation.
+- Customer and merchant realm-role assignment.
+- Email OTP verification.
+- Blocking unverified email addresses.
+- Custom customer and merchant login themes.
+
+## Build and Deploy
+
 ```bash
 mvn clean package
-cp target/keycloak-custom-auth-1.0.0.jar /opt/keycloak/providers/   # not the original-*.jar
+
+cp target/keycloak-custom-auth-1.0.0.jar /opt/keycloak/providers/
+
 /opt/keycloak/bin/kc.sh build
-/opt/keycloak/bin/kc.sh start --optimized       # or: kc.sh start-dev
+/opt/keycloak/bin/kc.sh start --optimized
 ```
-Docker: `COPY providers/ /opt/keycloak/providers/` then `RUN /opt/keycloak/bin/kc.sh build`.
-Set `keycloak.version` in `pom.xml` to the exact server/image version.
 
-## Realm setup (Admin Console)
-1. **Realm settings → Login**: User registration ON, **Email as username ON**, Remember me ON (optional).
-2. **Realm settings → User profile → JSON editor**: paste `customer-profile.json`.
-3. **Realm settings → Themes → Login theme**: `customer-theme-01`.
-4. **Authentication → browser** → Duplicate (`browser-phone`). In its forms subflow add
-   **Phone / Email Password Form** (Required), delete *Username Password Form*, then click the gear:
-   Phone attribute `phoneNumber` (Default region is not needed; the page always sends `+<code><number>`).
-   Action → Bind flow → Browser flow.
-5. **Authentication → registration** → Duplicate (`registration-phone`). In its registration form
-   subflow add **Phone Registration Validation** (Required) *below* "Registration User Profile Creation";
-   gear: Phone attribute `phoneNumber`. Action → Bind flow → Registration flow.
+For development:
 
-## How the pages work
-- **Login** (`login.ftl`, `login.js`): Email / Phone tabs. The script puts the email, or the phone number in
-  `+E.164` form, into the hidden `username` field the authenticator reads.
-- **Register** (`register.ftl`, `register.js`): the script puts country code + number into the hidden
-  `phoneNumber` field. Server-side errors appear under their field; the form opens on the step that has the first one.
-- **Shared**: `template.ftl` (page shell for every login page), `components.ftl` (fields, country list),
-  `resources/js/auth.js` (password toggle, country dropdown), `resources/css/auth.css` (all styles).
-- Country codes: edit the list at the top of `components.ftl`.
-- Texts: `messages/messages_en.properties`.
+```bash
+/opt/keycloak/bin/kc.sh start-dev
+```
 
-## Changing styles
-Edit `resources/css/auth.css`. Colors and the font are variables at the top (`:root`). Class names start with `auth-`.
-Then rebuild the JAR.
+Set the `keycloak.version` property in `pom.xml` to match the Keycloak server version.
 
-## Test
-- Register with `+977` + `9812345678`. Check **Users → Attributes**: `phoneNumber` = `+9779812345678`.
-- Log in with the email, then with the phone number (Phone tab).
-- Try an empty phone, a short phone, and a phone that is already used.
+## Realm Setup
 
-Existing users need `phoneNumber` stored in E.164 form (`+977...`) to be found at login.
-Login needs JavaScript (a notice is shown otherwise).
+### Login Settings
+
+In the Keycloak Admin Console:
+
+1. Open **Realm settings → Login**.
+2. Enable User registration if registration is required.
+3. Enable Email as username.
+4. Enable Remember me if required.
+
+### User Profile
+
+Open **Realm settings → User profile → JSON editor** and configure the profile using:
+
+- `user-profile.json`
+
+Use the appropriate profile configuration for the realm and registration requirements.
+
+### Login Theme
+
+Open **Realm settings → Themes → Login theme** and select:
+
+```text
+customer-theme-01
+```
+
+For merchant-specific registration and login pages, use the corresponding merchant theme:
+
+```text
+merchant-theme-01
+```
+
+### Custom Browser Authentication Flow
+
+1. Open **Authentication → Flows**.
+2. Duplicate the Browser flow.
+3. Add **Phone / Email Password Form** to the forms subflow.
+4. Set its requirement to Required.
+5. Remove the default Username Password Form if it is being replaced.
+6. Configure the authenticator:
+    - Phone attribute: `phoneNumber`
+    - Default region: configure if national-format numbers are accepted.
+7. Bind the new flow under **Authentication → Bindings**.
+
+### Customer Registration Flow
+
+1. Duplicate the Registration flow.
+2. Open its registration form subflow.
+3. Add **Customer Registration**.
+4. Set its requirement to Required.
+5. Place it below Registration User Profile Creation.
+6. Configure the phone attribute as `phoneNumber`.
+7. Bind the new registration flow.
+
+### Merchant Registration Flow
+
+Add **Merchant Registration** to the appropriate registration form subflow and configure its allowed merchant client IDs.
+
+The merchant registration form validates company name, PAN number, and business type.
+
+## Registration and Authentication Providers
+
+| Provider                 | Provider ID               | Purpose                                                  |
+|--------------------------|---------------------------|----------------------------------------------------------|
+| Customer login           | `phone-email-password`    | Authenticate using email or phone and password.          |
+| Email OTP                | `email-otp-authenticator` | Send and validate email OTP.                             |
+| Customer registration    | `customer-registration`   | Validate customer phone and assign customer role.        |
+| Merchant registration    | `merchant-registration`   | Validate merchant information and assign merchant role.  |
+| Unverified email blocker | `unverified-email-block`  | Require OTP verification for unverified email addresses. |

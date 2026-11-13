@@ -4,6 +4,9 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import org.keycloak.authentication.RequiredActionContext;
 import org.keycloak.authentication.RequiredActionProvider;
+import org.keycloak.events.Details;
+import org.keycloak.events.EventBuilder;
+import org.keycloak.events.EventType;
 import org.keycloak.forms.login.LoginFormsProvider;
 import org.keycloak.models.UserModel;
 
@@ -70,6 +73,13 @@ public class UnverifiedEmailBlocker implements RequiredActionProvider {
 
         if (OtpEmailSender.validate(user, submitted)) {
             user.setEmailVerified(true);
+
+            new EventBuilder(context.getSession().getContext().getRealm(), context.getSession())
+                    .event(EventType.VERIFY_EMAIL)
+                    .user(user)
+                    .detail(Details.EMAIL, user.getEmail())
+                    .success();
+
             context.success();
         } else {
             renderChallenge(context, "invalidOtp");
